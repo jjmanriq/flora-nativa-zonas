@@ -1,2 +1,3 @@
 3f178db63aa138a24a2e38057b134545e6b482ab892801bcafb4b56b80edb7b4  catalogo.js
 9470e6d01938d4be65db34f13e512feb1b2860f5ac82b48e5f1c80dc8fb7b1b0  fotos_nuevas.csv
+37d09947d3c504b0f2bed060724fb0c0d48be0ffe1135fe4caa94e1e440bf7db  fotos_nuevas2.csv
