@@ -334,12 +334,33 @@
   }
   function ponerZonas(zs) { NOTAS.setCfg({ zonas: zs && zs.length ? [...new Set(zs.map(Number))] : null, lugar: zs && zs.length ? 'zonas' : 'todo' }); sincZonas(); }
   // GPS automático: se actualiza al abrir Identificar o Especies (como mucho cada 3 minutos), sin preguntar nada.
-  let gpsT = 0;
-  function refrescarGps() {
-    if (modoLugar() !== 'gps' || Date.now() - gpsT < 180000) return; gpsT = Date.now();
-    NOTAS.gps(20000).then((p) => { if (!p) return; const a = NOTAS.cfg().ultPos, zAntes = (ecoGps() || {}).zona; NOTAS.setCfg({ ultPos: p }); if (!a || (ecoGps() || {}).zona !== zAntes) render(true); }).catch(() => { });
+  // 5.8: si no hubo ubicación, reintenta cada 15 segundos (antes esperaba 3 minutos) y lo dice en pantalla.
+  let gpsT = 0, gpsBusca = false;
+  function pintarLineaZona() { document.querySelectorAll('.znota').forEach((a) => { a.outerHTML = lineaZona(); }); }
+  function refrescarGps(forzar) {
+    if (modoLugar() !== 'gps' || gpsBusca) return;
+    const espera = NOTAS.cfg().ultPos && !NOTAS.gpsError() ? 180000 : 15000;
+    if (!forzar && Date.now() - gpsT < espera) return;
+    gpsT = Date.now(); gpsBusca = true; setTimeout(pintarLineaZona, 0);
+    NOTAS.gps(25000).then((p) => {
+      gpsBusca = false; gpsT = Date.now();
+      if (!p) { pintarLineaZona(); return; }
+      const a = NOTAS.cfg().ultPos, zAntes = (ecoGps() || {}).zona; NOTAS.setCfg({ ultPos: p });
+      if (!a || (ecoGps() || {}).zona !== zAntes) render(true); else pintarLineaZona();
+    }).catch(() => { gpsBusca = false; });
   }
-  const lineaZona = () => { const m = modoLugar(), z = misZonas(); return `<a class="znota" href="#/miszonas">${m === 'todo' || !z.length ? (m === 'gps' ? 'Buscando en todo Chile (aún sin GPS)' : 'Buscando en todo Chile') : `Buscando en ${m === 'gps' ? 'tu zona (GPS)' : 'tus zonas'}: ${esc(zonasTxt(z))}`}. Se cambia en Ajustes ›</a>`; };
+  // Mientras se ve «Buscando…» sin ubicación, vuelve a intentar solo; y al volver a la app.
+  setInterval(() => { if (!document.hidden && document.querySelector('.znota') && !misZonas().length) refrescarGps(); }, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refrescarGps(); });
+  const lineaZona = () => {
+    const m = modoLugar(), z = misZonas();
+    let t;
+    if (m === 'gps' && !z.length) {
+      const e = NOTAS.gpsError();
+      t = gpsBusca ? 'Buscando tu ubicación' : e === 1 ? 'La app no tiene permiso de ubicación. Por ahora busca en todo Chile' : NOTAS.cfg().ultPos ? 'Estás fuera de Chile: buscando en todo Chile' : gpsT ? 'Aún sin ubicación (se reintenta solo). Por ahora busca en todo Chile' : 'Buscando tu ubicación';
+    } else t = m === 'todo' || !z.length ? 'Buscando en todo Chile' : `Buscando en ${m === 'gps' ? 'tu zona (GPS)' : 'tus zonas'}: ${esc(zonasTxt(z))}`;
+    return `<a class="znota" href="#/miszonas">${t}. Se cambia en Ajustes ›</a>`;
+  };
   function filasAfinar(m) {
     const ROWS = [['tipo', 'Tipo de especie', valTipo()], ['hoja', 'Hoja', valResp(HOJA_K)], ['flor', 'Flor', valResp(FLOR_K)]];
     return `<div class="rows">${ROWS.map(([k, t, v]) => `<a class="row ${v ? 'ok' : ''}" href="#/afina/${m}/${k}"><span><b>${t}</b>${v ? `<small>✓ ${esc(v)}</small>` : ''}</span><i>›</i></a>`).join('')}</div>${m === 'd' ? '' : lineaZona()}`;
@@ -948,6 +969,7 @@
   }
   function especies() {
     setBar('', false, 'especies');
+    refrescarGps();
     const na = nAfinado(SE);
     const barra = `<a class="afbar" href="#/afinar/e"><span>Afinar</span>${na ? `<small>${na}</small>` : ''}<i>›</i></a>`;
     const herr = `<div class="herr"><a class="btn o" href="#/glosario">Glosario</a><a class="btn o" href="#/milista">Mi lista</a><a class="btn o" href="#/practica">¿Cuál es?</a><a class="btn o" href="#/compara">Compara dos</a><a class="btn o dosc" href="#/florece">Qué florece este mes</a></div>`;
@@ -2162,7 +2184,7 @@
       const k = x.dataset.lugar;
       if (k === 'zonas') { location.hash = '#/zonas-elegir/esp'; return; }
       NOTAS.setCfg({ lugar: k }); gpsT = 0;
-      if (k === 'gps') { x.querySelector('small').textContent = 'Buscando tu ubicación…'; const p = await NOTAS.gps(30000); if (p) NOTAS.setCfg({ ultPos: p }); else toast('Sin señal GPS: se usará en cuanto haya'); gpsT = Date.now(); }
+      if (k === 'gps') { x.querySelector('small').textContent = 'Buscando tu ubicación'; const p = await NOTAS.gps(30000); if (p) NOTAS.setCfg({ ultPos: p }); else toast('Sin señal GPS: se usará en cuanto haya'); gpsT = Date.now(); }
       render(true); return;
     }
     if (T('#guardarYa')) { guardarYa(T('#guardarYa')); return; }

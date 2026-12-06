@@ -35,13 +35,23 @@ window.NOTAS = (function () {
   const setCfg = (o) => { try { localStorage.setItem('flora-cfg', JSON.stringify(Object.assign(cfg(), o))); } catch (e) { } };
 
   // ---------- GPS ----------
+  // 5.8: pide a la vez la ubicación aproximada (antenas y wifi, rápida, sirve bajo techo y con permiso «aproximado»)
+  // y el GPS preciso. Gana el preciso si llega; si no, la aproximada. Antes solo pedía el preciso y fallaba bajo techo.
+  let gpsErr = 0; // 0 bien, 1 sin permiso, 2 sin ubicación, 3 se demoró
   function gps(timeout) {
+    timeout = timeout || 25000;
     return new Promise((ok) => {
-      if (!navigator.geolocation) return ok(null);
-      navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lon: p.coords.longitude, alt: p.coords.altitude, acc: p.coords.accuracy }),
-        () => ok(null), { enableHighAccuracy: true, timeout: timeout || 25000, maximumAge: 60000 });
+      if (!navigator.geolocation) { gpsErr = 2; return ok(null); }
+      let hecho = false, apro = null, fallos = 0, err = 0, tA = 0;
+      const val = (p) => ({ lat: p.coords.latitude, lon: p.coords.longitude, alt: p.coords.altitude, acc: p.coords.accuracy });
+      const fin = (v) => { if (hecho) return; hecho = true; clearTimeout(tA); clearTimeout(tT); gpsErr = v ? 0 : (err || 3); ok(v); };
+      const no = (e) => { err = (e && e.code) || 2; if (++fallos >= 2) fin(apro); };
+      navigator.geolocation.getCurrentPosition((p) => fin(val(p)), (e) => { no(e); if (apro) fin(apro); }, { enableHighAccuracy: true, timeout, maximumAge: 60000 });
+      navigator.geolocation.getCurrentPosition((p) => { apro = val(p); tA = setTimeout(() => fin(apro), 6000); }, no, { enableHighAccuracy: false, timeout: Math.min(timeout, 15000), maximumAge: 600000 });
+      const tT = setTimeout(() => fin(apro), timeout + 3000);
     });
   }
+  const gpsError = () => gpsErr;
 
   // ---------- Grabadora (WAV 16 kHz mono, compatible con todo) ----------
   function grabadora() {
@@ -481,5 +491,5 @@ window.NOTAS = (function () {
     throw new Error(/quota|429/i.test(ultimo) ? 'Se acabó la cuota gratis de hoy' : 'Google no respondió');
   }
 
-  return { identificar, zipDisco, paqueteArchivo, pesoNotas, leerRecibido, aplicarRecibido, enviarArchivoCompartir, textoConAudio, llamar, all, get, put, del, nuevo, gps, gpsFoto, fechaFoto, grabadora, achicar, transcribir, probarClave, clave, pendientes, respaldo, respaldoArchivo, enviarArchivo, restaurar, compartir, paquete, importar, cfg, setCfg };
+  return { identificar, zipDisco, paqueteArchivo, pesoNotas, leerRecibido, aplicarRecibido, enviarArchivoCompartir, textoConAudio, llamar, all, get, put, del, nuevo, gps, gpsError, gpsFoto, fechaFoto, grabadora, achicar, transcribir, probarClave, clave, pendientes, respaldo, respaldoArchivo, enviarArchivo, restaurar, compartir, paquete, importar, cfg, setCfg };
 })();
