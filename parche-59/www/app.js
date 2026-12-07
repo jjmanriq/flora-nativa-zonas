@@ -1253,6 +1253,7 @@
         ${row('Nombres comunes', esc((u.c || []).join(', ')))}
         ${row('Nombres antiguos', (u.s || []).map(uNom).join(', '), u.s ? 'Nombres que se usaban antes para esta misma planta.' : '')}
         ${row('Notas', esc(u.no || ''))}
+        ${(window.UMAPA || {})[(window.ALIAS || {})[id] || id] ? row('Mapa', `<img class="umapa" src="img/udec/${UMAPA[(window.ALIAS || {})[id] || id]}" alt="Mapa de distribución" onerror="this.closest('.urow').remove()">`, 'Dónde crece en Chile, según el catálogo.') : ''}
       </div>
       <p class="usrc">Fuente: Catálogo de las plantas vasculares de Chile, Universidad de Concepción (catalogoplantas.udec.cl; Gayana Botánica 2018).</p>`;
   }
@@ -1296,7 +1297,7 @@
         </div>
         ${usosHTML(id)}${vivHTML(id)}
         ${g.especies.length > 1 ? `<a class="btn o" href="#/genero/${g.id}">Comparar con las otras <i>${g.nombre}</i></a>` : ''}
-        <div class="credit">Fotos: iNaturalist (${esc(s.creditos || 'Patagonia')}), con licencia abierta${(PH[id] || []).some((p) => (p.f0 || p.f).includes('philippi')) ? '; Fundación R.A. Philippi, todos los derechos reservados' : ''}; uso personal. Láminas: ilustración generada con Nano Banana; números y leyendas, de la app. Nombres según el Catálogo de las plantas vasculares de Chile (Rodríguez et al. 2018).</div>
+        <div class="credit">Fotos: iNaturalist (${esc(s.creditos || 'Patagonia')}), con licencia abierta${(PH[id] || []).some((p) => p.fuente === 'udec') ? '; Catálogo de las plantas vasculares de Chile, Universidad de Concepción (CC BY-NC-ND)' : ''}${(PH[id] || []).some((p) => (p.f0 || p.f).includes('philippi')) ? '; Fundación R.A. Philippi, todos los derechos reservados' : ''}; uso personal. Láminas: ilustración generada con Nano Banana; números y leyendas, de la app. Nombres según el Catálogo de las plantas vasculares de Chile (Rodríguez et al. 2018).</div>
       </details>`;
   }
   const galHTML = (id, o) => photosV(id, o).map((p, i) => `<span class="gi2"><img loading="lazy" class="${p.fuente === 'propia' ? 'propia' : ''}" src="${p.f}" data-sp="${id}" data-o="${o}" data-i="${i}" alt="">${marca(p)}</span>`).join('');

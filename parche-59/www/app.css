@@ -931,3 +931,4 @@ h3.rech{font-size:19px;margin:18px 0 4px;padding-top:12px;border-top:1px solid #
 .lbls{font-weight:400;color:var(--faint);font-size:.85em}
 .usub{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.usub b{font-size:17px}.usub div{font-size:15px;color:var(--faint);margin-top:3px}
 .ufuera{margin:6px 0 10px}
+.umapa{display:block;max-width:150px;height:auto;margin-top:4px;border-radius:6px}
