@@ -1,0 +1,22 @@
+// Pegar en pestaña aistudio.google.com/prompts/new_chat (modelo Nano Banana 2.1, chat temporal, gratis). Cola localStorage.__sq=[[clave, prompt completo]]. Guarda en IndexedDB atlasdb2/i.
+// Ciclo: await __sp2() → tecla real ctrl+Return → await __sh2() (repetir __sh2 si ESPERA; al terminar abre New chat)
+window.__sdb=()=>new Promise(r=>{const q=indexedDB.open('atlasdb2');q.onsuccess=()=>r(q.result)});
+window.__skeys=async()=>{const db=await __sdb();return new Promise(r=>{const q=db.transaction('i').objectStore('i').getAllKeys();q.onsuccess=()=>r(new Set(q.result))})};
+window.__sskip=JSON.parse(localStorage.__sskip||'{}');
+window.__simgs=()=>[...document.querySelectorAll('img')].filter(i=>(i.src.startsWith('data:image')||i.src.startsWith('blob:'))&&i.naturalWidth>500);
+window.__sput=async()=>{const K=await __skeys();const q=JSON.parse(localStorage.__sq);const it=q.find(x=>!K.has(x[0])&&(__sskip[x[0]]||0)<2);if(!it)return 'FIN';window.__scur=it;window.__st0=Date.now();window.__sbefore=new Set(__simgs().map(i=>i.src.slice(-200)));let ta=null;for(let i=0;i<20&&!ta;i++){ta=document.querySelector('textarea');if(!ta)await new Promise(r=>setTimeout(r,500))}ta.focus();document.execCommand('selectAll');document.execCommand('insertText',false,it[1]);await new Promise(r=>setTimeout(r,700));return it[0]+' len:'+document.querySelector('textarea').value.length};
+window.__sharv=async(ms=38000)=>{const k=__scur[0];const t0=Date.now();while(Date.now()-t0<ms){const n=__simgs().filter(i=>!__sbefore.has(i.src.slice(-200)));if(n.length){const i=n[n.length-1];const b=await (await fetch(i.src)).blob();const db=await __sdb();await new Promise(r=>{const tx=db.transaction('i','readwrite');tx.objectStore('i').put(b,k);tx.oncomplete=r});return 'OK '+k+' '+b.size+' '+i.naturalWidth+'x'+i.naturalHeight}const t=document.body.innerText.slice(-2500);if(/quota|rate limit|límite|exceeded|Failed to generate|An internal error|error has occurred/i.test(t))return 'FALLA '+k;await new Promise(r=>setTimeout(r,1500))}if(Date.now()-__st0<330000)return 'ESPERA '+k;__sskip[k]=(__sskip[k]||0)+1;localStorage.__sskip=JSON.stringify(__sskip);return 'TIMEOUT '+k};
+window.__snew=()=>{const nb=[...document.querySelectorAll('button,a')].find(b=>(b.getAttribute('aria-label')||b.innerText||'').trim()==='New chat');if(nb)nb.click();return !!nb};
+window.__sp2=async()=>{if(window.__spend)return 'PEND '+__spend;const k=await __sput();window.__spend=(k&&k!=='FIN')?k.split(' ')[0]:null;return k};
+window.__sh2=async()=>{if(!window.__spend)return 'NADA';const r=await __sharv();if(!String(r).startsWith('ESPERA')){window.__spend=null;__snew()}return r};
+
+// 2026-12-10: el chat largo (100+ turnos) se pone lento y «contagia» maceta. Ahora: chat nuevo tras cada lámina (__sfresh: New chat + «Discard and continue», clic por JS funciona)
+// y bucle autónomo __sloop (clic JS en button.ctrl-enter-submits funciona en AI Studio; en Flow y Gemini NO: ahí sigue tecla/clic real).
+// Prompts de __sq reforzados: «Un solo dibujo, con la planta creciendo directamente en tierra natural, NUNCA en maceta, tiesto, contenedor ni florero:».
+window.__snew0=()=>{const nb=[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||'').trim()==='New chat');if(nb)nb.click();return !!nb};
+window.__sfresh=async()=>{const S=ms=>new Promise(r=>setTimeout(r,ms));__snew0();await S(1500);const d=[...document.querySelectorAll('button')].find(b=>/Discard and continue/i.test(b.innerText));if(d)d.click();await S(2500);return document.querySelectorAll('ms-chat-turn').length};
+window.__sh2=async()=>{if(!window.__spend)return 'NADA';const r=await __sharv();if(!String(r).startsWith('ESPERA')){window.__spend=null}return r};
+window.__slog=[];window.__sstop=false;
+window.__sloop=async()=>{let bad=0;const S=ms=>new Promise(r=>setTimeout(r,ms));while(!window.__sstop){try{if(window.__spend){const r=String(await __sh2());if(r.startsWith('ESPERA')){await S(8000);continue}__slog.push(new Date().toISOString().slice(11,19)+' '+r);if(r.startsWith('OK'))bad=0;else bad++;if(bad>=3){__slog.push('STOP 3 fallos');window.__sstop=true;break}await __sfresh();if(window.__sstop)break;}const k=await __sp2();if(k==='FIN'){__slog.push('FIN');break}await S(1000);const b=document.querySelector('button.ctrl-enter-submits');if(b&&!b.disabled)b.click();else __slog.push('nobtn');await S(5000);}catch(e){__slog.push('EXC '+e);await S(10000)}}};
+
+// 2026-12-10: __sharv espera hasta 330 s; __sput espera la caja de texto.
