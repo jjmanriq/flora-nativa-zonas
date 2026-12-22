@@ -1,0 +1,11 @@
+Modelos base para comparar (no entrenados por este proyecto)
+
+1. BioCLIP (imageomics/bioclip), licencia MIT.
+   Archivo: bioclip.bin (open_clip_pytorch_model.bin), en trozos bioclip.bin.partNNN.
+
+2. PlantCLEF 2024 vit_base_patch14_reg4_dinov2 onlyclassifier_then_all
+   (Zenodo 10848263, Goëau et al.), licencia CC BY 4.0.
+   Archivo: plantclef.pth.tar (model_best.pth.tar), en trozos plantclef.pth.tar.partNNN.
+   Apoyo: args.yaml, summary.csv, readme.txt, class_mapping.txt, species_id_to_name.txt.
+
+Para reunir: concatenar los trozos en orden (000, 001, ...) y verificar con el .sha256.
